@@ -1,0 +1,17 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+ 
+# 虚拟环境
+.venv/
+venv/
+myenv/
+ 
+# 本地配置与临时文件
+.env
+*.log
+*.tmp
+ 
+# 编辑器配置，可按课程要求选择是否忽略
+.vscode/
+.idea/
