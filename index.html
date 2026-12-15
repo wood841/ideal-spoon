@@ -1,0 +1,662 @@
+测试 中午吃什么
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>今日幸运吃食 · 随机点菜</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(160deg,#fff7ed 0%,#ffedd5 45%,#fef3c7 100%);
+  min-height:100vh;color:#1c1917;padding:18px 14px 40px;
+  display:flex;justify-content:center;-webkit-font-smoothing:antialiased;
+}
+.app{width:100%;max-width:460px}
+.card{
+  background:#fff;border-radius:18px;padding:16px 18px;
+  box-shadow:0 10px 28px rgba(249,115,22,.10);margin-bottom:14px;
+}
+.date-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.date{font-size:20px;font-weight:700}
+.week{font-size:13px;color:#78716c}
+.lunar{margin-top:6px;font-size:14px;color:#78716c}
+.jieqi{margin-top:4px;font-size:13px;color:#f97316;font-weight:600;min-height:18px}
+.yiji{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.chip{font-size:13px;padding:6px 10px;border-radius:10px;line-height:1.4}
+.chip.yi{background:#dcfce7;color:#166534}
+.chip.ji{background:#fee2e2;color:#991b1b}
+.lucky-card{
+  background:linear-gradient(135deg,#f97316,#fb923c);color:#fff;
+  border-radius:18px;padding:18px;
+  box-shadow:0 10px 28px rgba(249,115,22,.35);margin-bottom:14px;
+}
+.lucky-label{font-size:13px;opacity:.9;letter-spacing:1px}
+.lucky-name{font-size:30px;font-weight:800;margin:6px 0 4px}
+.lucky-reason{font-size:12.5px;opacity:.92;line-height:1.5}
+.slot{
+  font-size:28px;font-weight:800;text-align:center;
+  padding:28px 12px;border-radius:14px;
+  background:#fff7ed;border:2px dashed #fdba74;margin-bottom:14px;
+  transition:background .15s,border-color .15s;
+  min-height:92px;display:flex;align-items:center;justify-content:center;
+}
+.slot.rolling{color:#f97316;background:#ffedd5;border-style:solid}
+.slot.done{background:#ffedd5;border-color:#f97316;animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+button.primary{
+  width:100%;padding:16px;border:none;border-radius:14px;
+  background:linear-gradient(135deg,#f97316,#fb923c);
+  color:#fff;font-size:18px;font-weight:700;cursor:pointer;
+  box-shadow:0 6px 18px rgba(249,115,22,.35);
+}
+button.primary:active{transform:translateY(1px)}
+button.primary:disabled{opacity:.55;cursor:not-allowed}
+.h3{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;margin-bottom:10px}
+.mini-btn{border:1px solid #fdba74;background:#fff7ed;color:#c2410c;font-size:12.5px;padding:5px 12px;border-radius:9px;cursor:pointer}
+.his-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.his-item{display:flex;justify-content:space-between;font-size:14px;padding:8px 10px;background:#fafaf9;border-radius:10px}
+.his-time{color:#78716c;font-size:12px}
+.add-row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.add-row input{flex:1;min-width:110px;padding:9px 10px;border:1px solid #e7e5e4;border-radius:10px;font-size:14px}
+.add-row button{padding:9px 14px;border:none;border-radius:10px;background:#f97316;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.dish-list{list-style:none;max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.dish-item{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fafaf9;border-radius:10px;font-size:13.5px}
+.dish-item .tags{color:#78716c;font-size:11.5px;flex:1}
+.dish-item .del{border:none;background:transparent;color:#dc2626;cursor:pointer;font-size:13px}
+.reset-btn{width:100%;padding:10px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;font-size:13px;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="card">
+    <div class="date-row">
+      <span class="date" id="dateEl">—</span>
+      <span class="week" id="weekEl"></span>
+    </div>
+    <div class="lunar" id="lunarEl">—</div>
+    <div class="jieqi" id="jieqiEl"></div>
+    <div class="yiji">
+      <span class="chip yi" id="yiEl">宜：—</span>
+      <span class="chip ji" id="jiEl">忌：—</span>
+    </div>
+  </div>
+
+  <div class="lucky-card">
+    <div class="lucky-label">今日幸运吃食</div>
+    <div class="lucky-name" id="luckyName">—</div>
+    <div class="lucky-reason" id="luckyReason">—</div>
+  </div>
+
+  <div class="card">
+    <div class="slot" id="slot">点击下方按钮，随机点一道菜</div>
+    <button class="primary" id="rollBtn">随机点菜</button>
+  </div>
+
+  <div class="card">
+    <div class="h3">
+      <span>最近抽中</span>
+    </div>
+    <ul class="his-list" id="hisList"></ul>
+  </div>
+
+  <div class="card">
+    <div class="h3">
+      <span>菜品库</span>
+      <button class="mini-btn" id="toggleManage">管理</button>
+    </div>
+    <div id="managePanel" hidden>
+      <div class="add-row">
+        <input id="newName" placeholder="菜名">
+        <input id="newTags" placeholder="标签，逗号分隔">
+        <button id="addBtn">添加</button>
+      </div>
+      <ul class="dish-list" id="dishList"></ul>
+      <button class="reset-btn" id="resetBtn">恢复默认菜品库</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/lunar-javascript/lunar.js"></script>
+<script>
+/* ================= 基础工具 ================= */
+function hashStr(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ================= 万年历数据层 ================= */
+function normalizeList(arr) {
+  if (!arr) return [];
+  if (typeof arr === 'string') return arr.split(/[\s,，]/).filter(Boolean);
+  return arr.filter(x => x && x !== '无');
+}
+
+function getDayInfo() {
+  const now = new Date();
+  const info = {
+    dateStr: `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`,
+    week: '星期' + '日一二三四五六'[now.getDay()],
+    lunarStr: '',
+    ganZhiDay: '',
+    jieQi: '',
+    yi: [],
+    ji: [],
+    source: 'local'
+  };
+
+  if (window.Solar && window.Lunar) {
+    try {
+      const lunar = Solar.fromDate(now).getLunar();
+      info.lunarStr = `${lunar.getYearInGanZhi()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`;
+      info.ganZhiDay = lunar.getDayInGanZhi();
+      info.jieQi = lunar.getJieQi() || '';
+      info.yi = normalizeList(lunar.getYi());
+      info.ji = normalizeList(lunar.getJi());
+      info.source = 'lunar';
+    } catch (e) {
+      info.source = 'local';
+    }
+  }
+
+  if (info.source === 'local') {
+    const key = todayKey();
+    const h = hashStr(key);
+    const yiPool = ['祭祀','祈福','出行','嫁娶','入宅','求医','沐浴','扫舍','栽种','开市','纳财','会亲友','动土','安床'];
+    const jiPool = ['动土','安床','开市','嫁娶','出行','破屋','伐木','掘井','求医','扫舍','祭祀','祈福'];
+    const yi = [];
+    const ji = [];
+    const yiCount = 2 + (h % 3);
+    const jiCount = 2 + ((h >> 3) % 2);
+    for (let i = 0; i < yiCount; i++) yi.push(yiPool[(h + i * 7) % yiPool.length]);
+    for (let i = 0; i < jiCount; i++) {
+      const w = jiPool[(h + i * 11 + 3) % jiPool.length];
+      if (!yi.includes(w)) ji.push(w);
+    }
+    const gans = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+    const zhis = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+    const gz = gans[h % 10] + zhis[h % 12];
+    info.lunarStr = `农历 ${gz}年`;
+    info.ganZhiDay = gz;
+    info.yi = yi;
+    info.ji = ji;
+  }
+  return info;
+}
+
+/* ================= 宜忌 → 食物标签规则 ================= */
+const YI_RULES = {
+  '祭祀': ['传统','主食'],
+  '祈福': ['吉祥','鱼'],
+  '求嗣': ['养生','豆','蛋'],
+  '开市': ['吉祥','肉'],
+  '出行': ['快餐','面'],
+  '嫁娶': ['甜','肉','吉祥'],
+  '入宅': ['肉','汤','传统'],
+  '动土': ['肉','主食'],
+  '安床': ['温补','汤'],
+  '求医': ['清淡','养生','粥'],
+  '治病': ['清淡','养生','粥','素'],
+  '沐浴': ['清凉','素','面'],
+  '扫舍': ['素','粥','清淡'],
+  '栽种': ['素','豆'],
+  '纳畜': ['肉','温补'],
+  '捕捉': ['鱼','肉'],
+  '结网': ['鱼'],
+  '伐木': ['肉','重口'],
+  '掘井': ['汤','粥'],
+  '破屋': ['重口','油炸'],
+  '坏垣': ['重口','油炸'],
+  '修造': ['肉','汤'],
+  '经络': ['清淡','素'],
+  '交易': ['快餐','主食'],
+  '立券': ['主食','吉祥'],
+  '纳财': ['吉祥','肉'],
+  '会亲友': ['汤','传统','肉'],
+  '订盟': ['甜','吉祥'],
+  '纳采': ['甜','吉祥'],
+  '安香': ['传统','汤'],
+  '上梁': ['肉','主食'],
+  '竖柱': ['肉','主食'],
+  '平治道涂': ['快餐','面'],
+  '合帐': ['甜'],
+  '造仓': ['主食'],
+  '开光': ['传统'],
+  '塑绘': ['传统'],
+  '斋醮': ['素','清淡'],
+  '解除': ['清淡','素'],
+  '整手足甲': ['清淡'],
+  '冠笄': ['吉祥'],
+  '裁衣': ['快餐','面'],
+  '纳婿': ['肉','汤'],
+  '移徙': ['快餐','面'],
+  '安机械': ['快餐'],
+  '造车器': ['快餐'],
+  '诸事不宜': ['快餐'],
+  '馀事勿取': ['快餐','面'],
+  '无': ['快餐']
+};
+
+const JI_RULES = {
+  '求医': ['油炸','重口','辣'],
+  '治病': ['油炸','重口','辣'],
+  '动土': ['油炸'],
+  '嫁娶': ['油炸','辣'],
+  '出行': ['汤','粥'],
+  '安床': ['辣','油炸'],
+  '开市': ['油炸'],
+  '入宅': ['辣'],
+  '破屋': ['清淡','素'],
+  '坏垣': ['清淡','素'],
+  '伐木': ['甜'],
+  '掘井': ['油炸'],
+  '栽种': ['肉'],
+  '扫舍': ['重口'],
+  '沐浴': ['重口','辣'],
+  '祭祀': ['重口','辣'],
+  '祈福': ['重口']
+};
+
+/* 节气限定菜 */
+const JIEQI_FOOD = {
+  '立春': ['春卷'],
+  '雨水': ['小米粥'],
+  '惊蛰': ['梨'],
+  '春分': ['清炒时蔬'],
+  '清明': ['青团'],
+  '谷雨': ['清茶'],
+  '立夏': ['蒸蛋'],
+  '小满': ['苦瓜炒蛋'],
+  '芒种': ['酸梅汤'],
+  '夏至': ['凉面'],
+  '小暑': ['凉拌黄瓜'],
+  '大暑': ['绿豆汤'],
+  '立秋': ['烤肉'],
+  '处暑': ['姜母鸭'],
+  '白露': ['龙眼'],
+  '秋分': ['蟹'],
+  '寒露': ['芝麻糊'],
+  '霜降': ['柿子','羊肉汤'],
+  '立冬': ['饺子','羊肉汤'],
+  '小雪': ['腊肉'],
+  '大雪': ['红薯粥'],
+  '冬至': ['饺子','汤圆'],
+  '小寒': ['腊八粥'],
+  '大寒': ['八宝饭']
+};
+
+/* 干支五行 → 口味倾向 */
+const GAN_WUXING = { '甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水' };
+const WUXING_TAGS = {
+  '木': ['素','酸','清淡'],
+  '火': ['清凉','苦'],
+  '土': ['粥','养生','甜'],
+  '金': ['清淡','汤'],
+  '水': ['汤','粥','水果']
+};
+const WUXING_DESC = {
+  '木': '青绿时蔬正当时',
+  '火': '来点清凉降降火',
+  '土': '温和养胃最舒服',
+  '金': '清淡润燥刚刚好',
+  '水': '汤水滋润一整天'
+};
+
+/* ================= 默认菜品库 ================= */
+const DEFAULT_DISHES = [
+  { id: 'd01', name: '番茄牛腩面', tags: ['面','汤','肉','温补'] },
+  { id: 'd02', name: '清汤面', tags: ['面','汤','清淡'] },
+  { id: 'd03', name: '阳春面', tags: ['面','汤','清淡'] },
+  { id: 'd04', name: '炸酱面', tags: ['面','肉','重口'] },
+  { id: 'd05', name: '凉面', tags: ['面','清凉','清淡'] },
+  { id: 'd06', name: '牛肉拉面', tags: ['面','汤','肉'] },
+  { id: 'd07', name: '蛋炒饭', tags: ['饭','主食','快餐','蛋'] },
+  { id: 'd08', name: '扬州炒饭', tags: ['饭','主食','快餐'] },
+  { id: 'd09', name: '盖浇饭', tags: ['饭','主食','快餐'] },
+  { id: 'd10', name: '咖喱饭', tags: ['饭','主食','重口','辣'] },
+  { id: 'd11', name: '卤肉饭', tags: ['饭','肉','重口'] },
+  { id: 'd12', name: '便当', tags: ['饭','快餐'] },
+  { id: 'd13', name: '饭团', tags: ['主食','快餐','清淡'] },
+  { id: 'd14', name: '三明治', tags: ['面','快餐','清淡'] },
+  { id: 'd15', name: '汉堡', tags: ['快餐','油炸','重口'] },
+  { id: 'd16', name: '披萨', tags: ['快餐','重口'] },
+  { id: 'd17', name: '饺子', tags: ['主食','传统','肉'] },
+  { id: 'd18', name: '蒸饺', tags: ['主食','传统','清淡'] },
+  { id: 'd19', name: '汤圆', tags: ['主食','传统','甜'] },
+  { id: 'd20', name: '年糕', tags: ['主食','传统','甜'] },
+  { id: 'd21', name: '粽子', tags: ['主食','传统'] },
+  { id: 'd22', name: '青团', tags: ['传统','甜','素'] },
+  { id: 'd23', name: '月饼', tags: ['传统','甜'] },
+  { id: 'd24', name: '春卷', tags: ['传统','油炸'] },
+  { id: 'd25', name: '发糕', tags: ['传统','甜','吉祥'] },
+  { id: 'd26', name: '八宝饭', tags: ['传统','甜','吉祥'] },
+  { id: 'd27', name: '长寿面', tags: ['面','汤','吉祥'] },
+  { id: 'd28', name: '腊八粥', tags: ['粥','养生','甜'] },
+  { id: 'd29', name: '红薯粥', tags: ['粥','养生','清淡'] },
+  { id: 'd30', name: '皮蛋瘦肉粥', tags: ['粥','肉','清淡'] },
+  { id: 'd31', name: '小米粥', tags: ['粥','清淡','养生'] },
+  { id: 'd32', name: '白粥', tags: ['粥','清淡'] },
+  { id: 'd33', name: '泡面', tags: ['面','快餐','重口'] },
+  { id: 'd34', name: '剩菜', tags: ['快餐','重口'] },
+  { id: 'd35', name: '红烧肉', tags: ['肉','重口','传统'] },
+  { id: 'd36', name: '糖醋排骨', tags: ['肉','甜','传统'] },
+  { id: 'd37', name: '宫保鸡丁', tags: ['肉','辣','重口'] },
+  { id: 'd38', name: '麻婆豆腐', tags: ['豆','辣','重口'] },
+  { id: 'd39', name: '番茄炒蛋', tags: ['素','蛋','清淡'] },
+  { id: 'd40', name: '清蒸鱼', tags: ['鱼','清淡','养生'] },
+  { id: 'd41', name: '红烧鱼', tags: ['鱼','重口','传统'] },
+  { id: 'd42', name: '水煮鱼', tags: ['鱼','辣','重口'] },
+  { id: 'd43', name: '酸菜鱼', tags: ['鱼','酸','汤'] },
+  { id: 'd44', name: '烤鱼', tags: ['鱼','重口','烧烤'] },
+  { id: 'd45', name: '白切鸡', tags: ['肉','清淡'] },
+  { id: 'd46', name: '可乐鸡翅', tags: ['肉','甜'] },
+  { id: 'd47', name: '炸鸡', tags: ['肉','油炸','重口'] },
+  { id: 'd48', name: '烤串', tags: ['肉','重口','烧烤'] },
+  { id: 'd49', name: '烤肉', tags: ['肉','重口','烧烤'] },
+  { id: 'd50', name: '羊肉汤', tags: ['汤','肉','温补'] },
+  { id: 'd51', name: '姜母鸭', tags: ['肉','汤','温补'] },
+  { id: 'd52', name: '炖牛腩', tags: ['肉','汤','温补'] },
+  { id: 'd53', name: '鸡汤', tags: ['汤','肉','温补'] },
+  { id: 'd54', name: '排骨汤', tags: ['汤','肉','清淡'] },
+  { id: 'd55', name: '蔬菜汤', tags: ['汤','素','清淡'] },
+  { id: 'd56', name: '绿豆汤', tags: ['汤','清凉','甜','素'] },
+  { id: 'd57', name: '酸辣汤', tags: ['汤','酸','辣'] },
+  { id: 'd58', name: '沙拉', tags: ['素','清淡','清凉'] },
+  { id: 'd59', name: '凉拌黄瓜', tags: ['素','清淡','清凉','酸'] },
+  { id: 'd60', name: '苦瓜炒蛋', tags: ['素','蛋','清淡','苦'] },
+  { id: 'd61', name: '清炒时蔬', tags: ['素','清淡'] },
+  { id: 'd62', name: '豆腐', tags: ['豆','素','清淡'] },
+  { id: 'd63', name: '蒸蛋', tags: ['蛋','清淡'] },
+  { id: 'd64', name: '火锅', tags: ['汤','辣','重口','肉'] },
+  { id: 'd65', name: '麻辣烫', tags: ['汤','辣','重口'] },
+  { id: 'd66', name: '干锅', tags: ['辣','重口'] },
+  { id: 'd67', name: '螺蛳粉', tags: ['面','辣','重口'] },
+  { id: 'd68', name: '酸辣粉', tags: ['面','酸','辣'] },
+  { id: 'd69', name: '寿司', tags: ['鱼','主食','清淡'] },
+  { id: 'd70', name: '生鱼片', tags: ['鱼','清淡'] },
+  { id: 'd71', name: '牛排', tags: ['肉','重口'] },
+  { id: 'd72', name: '猪手', tags: ['肉','吉祥','温补'] },
+  { id: 'd73', name: '蟹', tags: ['海鲜','清淡'] },
+  { id: 'd74', name: '鸭', tags: ['肉','温补'] },
+  { id: 'd75', name: '腊肉', tags: ['肉','重口','传统'] },
+  { id: 'd76', name: '柿子', tags: ['水果','甜'] },
+  { id: 'd77', name: '梨', tags: ['水果','清淡'] },
+  { id: 'd78', name: '龙眼', tags: ['水果','甜','温补'] },
+  { id: 'd79', name: '芝麻糊', tags: ['甜','养生'] },
+  { id: 'd80', name: '清茶', tags: ['饮品','清淡'] },
+  { id: 'd81', name: '酸梅汤', tags: ['饮品','酸','清凉'] },
+  { id: 'd82', name: '龟苓膏', tags: ['甜','清凉','苦'] },
+  { id: 'd83', name: '绿豆糕', tags: ['甜','清凉'] },
+  { id: 'd84', name: '苦菜', tags: ['素','苦','清淡'] },
+  { id: 'd85', name: '藕', tags: ['素','清淡'] }
+];
+
+/* ================= 存储 ================= */
+const DISH_KEY = 'lucky_dish_v1';
+const HIS_KEY = 'lucky_history_v1';
+
+function loadDishes() {
+  try {
+    const raw = localStorage.getItem(DISH_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length) return arr;
+    }
+  } catch (e) {}
+  return DEFAULT_DISHES.map(d => ({ ...d, tags: [...d.tags] }));
+}
+function saveDishes() {
+  localStorage.setItem(DISH_KEY, JSON.stringify(dishes));
+}
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HIS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return [];
+}
+function saveHistory(his) {
+  localStorage.setItem(HIS_KEY, JSON.stringify(his));
+}
+
+/* ================= 权重与抽取 ================= */
+function computeWeights(list, info) {
+  const map = new Map();
+  list.forEach(d => map.set(d.id, 1));
+
+  const add = (tags, delta) => {
+    if (!tags.length) return;
+    list.forEach(d => {
+      if (d.tags.some(t => tags.includes(t))) {
+        map.set(d.id, map.get(d.id) + delta);
+      }
+    });
+  };
+  const mul = (tags, factor) => {
+    if (!tags.length) return;
+    list.forEach(d => {
+      if (d.tags.some(t => tags.includes(t))) {
+        map.set(d.id, map.get(d.id) * factor);
+      }
+    });
+  };
+
+  (info.yi || []).forEach(w => add(YI_RULES[w] || [], 2));
+  (info.ji || []).forEach(w => mul(JI_RULES[w] || [], 0.25));
+
+  if (info.jieQi && JIEQI_FOOD[info.jieQi]) {
+    const names = JIEQI_FOOD[info.jieQi];
+    list.forEach(d => {
+      if (names.includes(d.name)) map.set(d.id, map.get(d.id) + 8);
+    });
+  }
+
+  const gan = info.ganZhiDay ? info.ganZhiDay[0] : '';
+  const wx = GAN_WUXING[gan];
+  if (wx) add(WUXING_TAGS[wx] || [], 1);
+
+  list.forEach(d => {
+    if (map.get(d.id) < 0.1) map.set(d.id, 0.1);
+  });
+  return map;
+}
+
+function pickLucky() {
+  if (!dishes.length) return { id: '', name: '暂无菜品' };
+  let max = -Infinity;
+  dishes.forEach(d => { const w = weights.get(d.id); if (w > max) max = w; });
+  const top = dishes.filter(d => weights.get(d.id) === max);
+  const h = hashStr(todayKey());
+  return top[h % top.length];
+}
+
+function weightedPick() {
+  const total = dishes.reduce((s, d) => s + weights.get(d.id), 0);
+  let r = Math.random() * total;
+  for (const d of dishes) {
+    r -= weights.get(d.id);
+    if (r <= 0) return d;
+  }
+  return dishes[dishes.length - 1];
+}
+
+/* ================= 状态 ================= */
+let dishes = loadDishes();
+let info = getDayInfo();
+let weights = new Map();
+let lucky = null;
+let rolling = false;
+
+/* ================= DOM ================= */
+const dateEl = document.getElementById('dateEl');
+const weekEl = document.getElementById('weekEl');
+const lunarEl = document.getElementById('lunarEl');
+const jieqiEl = document.getElementById('jieqiEl');
+const yiEl = document.getElementById('yiEl');
+const jiEl = document.getElementById('jiEl');
+const luckyNameEl = document.getElementById('luckyName');
+const luckyReasonEl = document.getElementById('luckyReason');
+const slotEl = document.getElementById('slot');
+const rollBtn = document.getElementById('rollBtn');
+const hisListEl = document.getElementById('hisList');
+const toggleManageBtn = document.getElementById('toggleManage');
+const managePanel = document.getElementById('managePanel');
+const newNameEl = document.getElementById('newName');
+const newTagsEl = document.getElementById('newTags');
+const addBtn = document.getElementById('addBtn');
+const dishListEl = document.getElementById('dishList');
+const resetBtn = document.getElementById('resetBtn');
+
+/* ================= 渲染 ================= */
+function reasonText() {
+  const parts = [];
+  if (info.jieQi) parts.push(`恰逢${info.jieQi}`);
+  if (info.yi.length) parts.push(`今日宜${info.yi.slice(0, 2).join('、')}`);
+  const gan = info.ganZhiDay ? info.ganZhiDay[0] : '';
+  const wx = GAN_WUXING[gan];
+  if (wx) parts.push(`${gan}${wx}日，${WUXING_DESC[wx]}`);
+  return parts.length ? parts.join(' · ') : '随机也是缘分';
+}
+
+function render() {
+  dateEl.textContent = info.dateStr;
+  weekEl.textContent = info.week;
+  lunarEl.textContent = info.lunarStr + (info.ganZhiDay ? ' · ' + info.ganZhiDay + '日' : '');
+  jieqiEl.textContent = info.jieQi ? `节气：${info.jieQi}` : '';
+  yiEl.textContent = '宜：' + (info.yi.length ? info.yi.join(' ') : '诸事皆宜');
+  jiEl.textContent = '忌：' + (info.ji.length ? info.ji.join(' ') : '无');
+  luckyNameEl.textContent = lucky ? lucky.name : '—';
+  luckyReasonEl.textContent = reasonText();
+}
+
+function renderDishes() {
+  dishListEl.innerHTML = '';
+  dishes.forEach(d => {
+    const li = document.createElement('li');
+    li.className = 'dish-item';
+    li.innerHTML = `<span>${escapeHtml(d.name)}</span>
+      <span class="tags">${escapeHtml(d.tags.join(' · '))}</span>
+      <button class="del" data-del="${d.id}">删</button>`;
+    dishListEl.appendChild(li);
+  });
+}
+
+function renderHistory() {
+  const his = loadHistory();
+  hisListEl.innerHTML = '';
+  if (!his.length) {
+    hisListEl.innerHTML = '<li class="his-item"><span>还没抽过，点上面按钮试试</span></li>';
+    return;
+  }
+  his.forEach(item => {
+    const li = document.createElement('li');
+    li.className = 'his-item';
+    const t = new Date(item.time);
+    const timeStr = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    li.innerHTML = `<span>${escapeHtml(item.name)}</span><span class="his-time">${timeStr}</span>`;
+    hisListEl.appendChild(li);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+/* ================= 逻辑 ================= */
+function recompute() {
+  weights = computeWeights(dishes, info);
+  lucky = pickLucky();
+  render();
+}
+
+function addHistory(name) {
+  let his = loadHistory();
+  his.unshift({ name, time: Date.now() });
+  his = his.slice(0, 8);
+  saveHistory(his);
+  renderHistory();
+}
+
+async function roll() {
+  if (rolling || !dishes.length) return;
+  rolling = true;
+  rollBtn.disabled = true;
+  slotEl.classList.remove('done');
+
+  const result = weightedPick();
+  const steps = 22;
+  for (let i = 0; i < steps; i++) {
+    const rnd = dishes[Math.floor(Math.random() * dishes.length)];
+    slotEl.textContent = rnd.name;
+    slotEl.classList.add('rolling');
+    const delay = 28 + Math.pow(i / steps, 2.2) * 300;
+    await sleep(delay);
+  }
+
+  slotEl.textContent = result.name;
+  slotEl.classList.remove('rolling');
+  slotEl.classList.add('done');
+  setTimeout(() => slotEl.classList.remove('done'), 600);
+
+  addHistory(result.name);
+  rolling = false;
+  rollBtn.disabled = false;
+}
+
+/* ================= 事件 ================= */
+rollBtn.addEventListener('click', roll);
+
+toggleManageBtn.addEventListener('click', () => {
+  managePanel.hidden = !managePanel.hidden;
+  toggleManageBtn.textContent = managePanel.hidden ? '管理' : '收起';
+  if (!managePanel.hidden) renderDishes();
+});
+
+addBtn.addEventListener('click', () => {
+  const name = newNameEl.value.trim();
+  if (!name) return;
+  const tags = newTagsEl.value.split(/[,，\s]+/).filter(Boolean);
+  dishes.push({ id: 'u' + Date.now(), name, tags });
+  saveDishes();
+  recompute();
+  renderDishes();
+  newNameEl.value = '';
+  newTagsEl.value = '';
+});
+
+dishListEl.addEventListener('click', e => {
+  const id = e.target.dataset.del;
+  if (!id) return;
+  dishes = dishes.filter(d => d.id !== id);
+  saveDishes();
+  recompute();
+  renderDishes();
+});
+
+resetBtn.addEventListener('click', () => {
+  if (!confirm('确定恢复默认菜品库？自定义的菜会被清掉。')) return;
+  localStorage.removeItem(DISH_KEY);
+  dishes = loadDishes();
+  recompute();
+  renderDishes();
+});
+
+/* ================= 启动 ================= */
+recompute();
+renderDishes();
+renderHistory();
+</script>
+</body>
+</html>
